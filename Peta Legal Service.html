@@ -1,0 +1,1174 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Peta Legalitas & Izin Usaha Indonesia — MP Group</title>
+<style>
+  :root {
+    --navy: #1E2A3A;
+    --orange: #F15B22;
+    --amber: #F29520;
+    --deep: #D04227;
+    --white: #FFFFFF;
+    --bglight: #FFF4EC;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { font-family: 'Segoe UI', Arial, sans-serif; background: var(--navy); color: var(--navy); min-height:100vh; display:flex; flex-direction:column; overflow:hidden; }
+
+  .header {
+    background: var(--navy); padding: 12px 20px;
+    display: flex; align-items:center; justify-content:space-between;
+    border-bottom: 3px solid var(--orange); flex-shrink:0;
+  }
+  .hL { display:flex; align-items:center; gap:10px; }
+  .logo { width:34px; height:34px; background:var(--orange); border-radius:6px; display:flex; align-items:center; justify-content:center; color:white; font-size:18px; font-weight:900; }
+  .ht { color:white; font-size:14px; font-weight:700; }
+  .hs { color:var(--amber); font-size:10px; }
+  .badge { background:var(--orange); color:white; font-size:10px; padding:4px 12px; border-radius:20px; font-weight:600; }
+
+  .main { display:flex; flex:1; overflow:hidden; height: calc(100vh - 55px); }
+
+  /* MAP */
+  .map-panel { flex: 0 0 60%; background:#141E2B; overflow:hidden; position:relative; cursor:grab; }
+  .map-panel.dragging { cursor:grabbing; }
+  #svgmap { width:100%; height:100%; display:block; user-select:none; }
+
+  /* Zoom controls */
+  .zoom-controls {
+    position:absolute; bottom:14px; right:14px; z-index:10;
+    display:flex; flex-direction:column; gap:4px;
+  }
+  .zc-btn {
+    width:32px; height:32px; border-radius:6px;
+    background:rgba(30,42,58,.85); border:1.5px solid rgba(241,91,34,.5);
+    color:white; font-size:16px; font-weight:700;
+    cursor:pointer; display:flex; align-items:center; justify-content:center;
+    transition:all .15s; backdrop-filter:blur(4px);
+  }
+  .zc-btn:hover { background:rgba(241,91,34,.8); border-color:#F15B22; }
+  /* Inner ring legend */
+  .map-legend {
+    position:absolute; top:10px; left:14px; z-index:10;
+    display:flex; flex-direction:column; gap:5px;
+  }
+  .ml-item {
+    display:flex; align-items:center; gap:5px;
+    font-size:9px; color:rgba(255,255,255,.6); font-family:Arial;
+  }
+  .ml-dot { width:10px; height:10px; border-radius:50%; flex-shrink:0; }
+
+  .zoom-hint {
+    position:absolute; bottom:14px; left:14px; z-index:10;
+    font-size:9px; color:rgba(255,255,255,.35); font-family:Arial;
+    pointer-events:none;
+  }
+  .zoom-level {
+    position:absolute; top:10px; right:14px; z-index:10;
+    font-size:9px; color:rgba(255,255,255,.4); font-family:Arial;
+    pointer-events:none; font-weight:600;
+  }
+
+  /* DETAIL */
+  .detail-panel { flex: 0 0 40%; background:white; display:flex; flex-direction:column; overflow:hidden; min-height:0; }
+
+  .empty-state {
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    flex:1; color:#888; padding:32px; text-align:center;
+  }
+  .empty-state .ei { font-size:52px; margin-bottom:14px; opacity:.6; }
+  .empty-state h3 { font-size:15px; color:var(--navy); margin-bottom:8px; }
+  .empty-state p { font-size:12px; line-height:1.7; }
+
+  #detail-content { display:none; flex-direction:column; min-height:0; }
+  #detail-content.show { display:flex; flex:1; min-height:0; }
+
+  .sec-header { padding:16px 18px 12px; border-bottom:3px solid var(--orange); background:var(--navy); color:white; flex-shrink:0; }
+  .sec-top { display:flex; align-items:center; gap:8px; margin-bottom:4px; }
+  .sec-icon { font-size:26px; }
+  .sec-name { font-size:16px; font-weight:700; }
+  .sec-cat { display:inline-block; font-size:9px; padding:2px 8px; border-radius:20px; background:var(--orange); color:white; font-weight:600; margin-top:4px; }
+  .sec-desc { font-size:11px; color:rgba(255,255,255,.7); margin-top:6px; line-height:1.5; }
+
+  .tabs { display:flex; border-bottom:2px solid #eee; background:#fafafa; flex-shrink:0; }
+  .tab { flex:1; padding:9px 4px; font-size:10px; font-weight:700; color:#888; cursor:pointer; border:none; background:none; border-bottom:3px solid transparent; transition:all .15s; }
+  .tab.active { color:var(--orange); border-bottom-color:var(--orange); background:white; }
+
+  .tab-body { flex:1; overflow-y:auto; padding:14px; min-height:0; }
+  .tab-body::-webkit-scrollbar { width:3px; }
+  .tab-body::-webkit-scrollbar-thumb { background:var(--amber); border-radius:2px; }
+
+  .tc { display:none; }
+  .tc.active { display:block; }
+
+  /* Legalitas */
+  .lsec { margin-bottom:12px; scroll-margin-top:10px; }
+  .lsec-hi { background:rgba(241,91,34,.07); border:1.5px solid var(--orange); border-radius:8px; padding:8px; margin:-8px -8px 12px -8px; }
+  .llabel { display:inline-block; font-size:9px; font-weight:700; text-transform:uppercase; letter-spacing:.7px; color:white; padding:2px 7px; border-radius:3px; margin-bottom:5px; }
+  .ll-fondasi { background:var(--navy); }
+  .ll-wajib { background:var(--deep); }
+  .ll-izin { background:var(--orange); }
+  .ll-hki { background:#7B5EA7; }
+  .ll-pajak { background:#2E7D32; }
+  .ll-pendukung { background:#546E7A; }
+
+  .litem { background:var(--bglight); border-radius:5px; padding:8px 10px; border-left:3px solid var(--amber); margin-bottom:4px; font-size:11px; }
+  .li-name { font-weight:700; color:var(--navy); }
+  .li-desc { color:#555; margin-top:1px; font-size:10.5px; line-height:1.4; }
+  .li-time { font-size:9.5px; color:var(--orange); font-weight:600; margin-top:2px; }
+
+  /* UMK */
+  .trigger-box { background:var(--navy); color:white; border-radius:7px; padding:11px; margin-bottom:10px; }
+  .trigger-box h4 { font-size:9px; color:var(--amber); margin-bottom:6px; text-transform:uppercase; letter-spacing:.5px; }
+  .trigger-box li { font-size:10.5px; padding:2px 0; list-style:none; display:flex; gap:5px; }
+  .trigger-box li::before { content:"⚡"; flex-shrink:0; }
+
+  .umk-grid { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:8px; }
+  .uc { border-radius:7px; padding:10px; font-size:11px; }
+  .uc.umk { background:#E8F5E9; border:1px solid #A5D6A7; }
+  .uc.non { background:#E3F2FD; border:1px solid #90CAF9; }
+  .uc-lbl { font-size:9px; font-weight:700; text-transform:uppercase; margin-bottom:5px; }
+  .uc.umk .uc-lbl { color:#2E7D32; }
+  .uc.non .uc-lbl { color:#1565C0; }
+  .uc ul { list-style:none; }
+  .uc ul li { font-size:10.5px; color:#333; padding:1.5px 0; display:flex; gap:4px; }
+  .uc ul li::before { content:"→"; font-weight:700; flex-shrink:0; }
+
+  /* Kasus */
+  .kcard { border:1px solid #e0e0e0; border-radius:7px; margin-bottom:10px; overflow:hidden; }
+  .khead { background:var(--navy); color:white; padding:9px 11px; font-size:11px; font-weight:700; cursor:pointer; display:flex; justify-content:space-between; align-items:center; }
+  .khead:hover { background:#263545; }
+  .kbody { padding:11px; font-size:11px; display:none; }
+  .kbody.open { display:block; }
+  .kstory { background:var(--bglight); border-left:3px solid var(--amber); border-radius:4px; padding:9px; margin-bottom:9px; font-size:10.5px; line-height:1.6; color:#444; }
+  .ksteps { list-style:none; }
+  .ksteps li { display:flex; gap:7px; align-items:flex-start; padding:4px 0; border-bottom:1px solid #f0f0f0; font-size:10.5px; }
+  .ksteps li:last-child { border:none; }
+  .snum { flex-shrink:0; width:18px; height:18px; background:var(--orange); color:white; border-radius:50%; font-size:9px; font-weight:700; display:flex; align-items:center; justify-content:center; }
+  .knote { margin-top:7px; background:#FFF3E0; border-left:3px solid var(--amber); padding:7px 9px; font-size:10.5px; color:#555; border-radius:0 4px 4px 0; }
+  .knote strong { color:var(--deep); }
+
+  .dfooter { padding:8px 14px; font-size:9px; color:#999; border-top:1px solid #eee; background:#fafafa; text-align:center; flex-shrink:0; }
+</style>
+</head>
+<body>
+<div class="header">
+  <div class="hL">
+    <div class="logo">M</div>
+    <div>
+      <div class="ht">Peta Legalitas & Izin Usaha Indonesia</div>
+      <div class="hs">Legal Service MP Group — LegalMP | Valeed | Legazy | Notis</div>
+    </div>
+  </div>
+  <div class="badge">16 Bidang Usaha · Versi 2026</div>
+</div>
+
+<div class="main">
+  <div class="map-panel" id="map-panel">
+    <svg id="svgmap" xmlns="http://www.w3.org/2000/svg"></svg>
+    <div class="zoom-controls">
+      <button class="zc-btn" onclick="zoomBy(1.25)" title="Zoom In">+</button>
+      <button class="zc-btn" onclick="zoomReset()" title="Reset" style="font-size:10px">⟳</button>
+      <button class="zc-btn" onclick="zoomBy(0.8)" title="Zoom Out">−</button>
+    </div>
+    <div class="zoom-hint">Scroll untuk zoom · Drag untuk geser</div>
+    <div class="map-legend">
+      <div class="ml-item"><div class="ml-dot" style="background:#F15B22;border:1.5px solid #F15B22"></div> Bidang Usaha (16 sektor)</div>
+      <div class="ml-item"><div class="ml-dot" style="background:#F29520;border:1.5px dashed white"></div> Legalitas Dasar (klik)</div>
+      <div class="ml-item"><div class="ml-dot" style="background:#1E2A3A;border:2px solid #F15B22"></div> Klik pusat = Flow umum</div>
+    </div>
+    <div class="zoom-level" id="zoom-level">100%</div>
+  </div>
+
+  <div class="detail-panel">
+    <div class="empty-state" id="empty-state">
+      <div class="ei">🗺️</div>
+      <h3>Pilih Bidang Usaha</h3>
+      <p>Klik salah satu simpul di peta<br>untuk melihat detail legalitas,<br>izin, dan studi kasus.</p>
+    </div>
+    <div id="detail-content">
+      <div class="sec-header">
+        <div class="sec-top">
+          <span class="sec-icon" id="sec-icon"></span>
+          <span class="sec-name" id="sec-name"></span>
+        </div>
+        <div class="sec-cat" id="sec-cat"></div>
+        <div class="sec-desc" id="sec-desc"></div>
+      </div>
+      <div class="tabs">
+        <button class="tab active" onclick="showTab('leg')">📋 Legalitas</button>
+        <button class="tab" onclick="showTab('umk')">⚖️ UMK vs Non-UMK</button>
+        <button class="tab" onclick="showTab('kas')">📖 Studi Kasus</button>
+      </div>
+      <div class="tab-body">
+        <div class="tc active" id="tc-leg"></div>
+        <div class="tc" id="tc-umk"></div>
+        <div class="tc" id="tc-kas"></div>
+      </div>
+      <div class="dfooter">Dokumen Internal MP Group · Tidak untuk Distribusi · © 2026</div>
+    </div>
+  </div>
+</div>
+
+<script>
+var sectors = [
+  { id:1, icon:"🏗️", name:"Konstruksi", cat:"Jasa & Teknik", color:"#F15B22",
+    desc:"Kontraktor, subkontraktor, konsultan teknik, developer infrastruktur",
+    layers:[
+      {type:"fondasi",label:"Fondasi",items:[{name:"PT Umum / CV",desc:"PT untuk tender nasional, CV untuk proyek lokal",time:"Sebelum kontrak pertama"}]},
+      {type:"wajib",label:"Wajib",items:[
+        {name:"NIB + KBLI Konstruksi",desc:"KBLI 41, 42, 43 (konstruksi gedung & sipil)",time:"Bersamaan pendirian"},
+        {name:"NPWP Badan + Coretax",desc:"Wajib semua badan usaha",time:"Setelah NIB"},
+        {name:"LKPM",desc:"Kecil: per semester | Besar: per triwulan",time:"Rutin per periode"},
+        {name:"Beneficial Owner",desc:"Wajib Perpres 13/2018",time:"Segera setelah pendirian"}
+      ]},
+      {type:"izin",label:"Izin Khusus",items:[
+        {name:"SBU (Sertifikat Badan Usaha)",desc:"Wajib tender pemerintah — via LPJK",time:"Min. 3 bulan sebelum tender"},
+        {name:"PKKPR",desc:"Kesesuaian tata ruang untuk lokasi proyek tertentu",time:"Sebelum izin lokasi"}
+      ]},
+      {type:"hki",label:"HKI",items:[{name:"Merek perusahaan",desc:"Terutama jika mau franchise/B2B nasional",time:"Opsional"}]},
+      {type:"pendukung",label:"Pendukung",items:[
+        {name:"ISO (9001)",desc:"Sering disyaratkan dalam tender pemerintah",time:"Paralel dengan SBU"},
+        {name:"E-Katalog LKPP",desc:"Menjadi vendor/supplier pemerintah langsung",time:"Setelah PT + NIB aktif"}
+      ]}
+    ],
+    umk:{
+      triggers:["Dapat tawaran proyek pemerintah → SBU","Nilai proyek > Rp500jt → PT Umum","Klien minta ISO → proses paralel","Mau jadi vendor LKPP → E-Katalog"],
+      u:["CV cukup untuk proyek lokal","SBU tidak wajib untuk tender kecamatan","LKPM Kecil per semester","Paket CV Standar lebih hemat"],
+      n:["PT Umum wajib untuk tender nasional","SBU LPJK wajib (Rp30jt+, 30–60 HK)","ISO dianjurkan (non-akreditasi min.)","LKPM Besar per triwulan","E-Katalog untuk jadi vendor pemerintah"]
+    },
+    kasus:[
+      {title:"Kontraktor Baru Mau Ikut Tender Pemerintah",
+       story:"Pak Budi punya usaha renovasi rumah 3 tahun, dapat info proyek pemerintah Rp500jt diminta SBU dan ISO. Belum punya PT maupun NIB.",
+       steps:["PT Umum Paket Standar (Rp4,5jt)","NIB KBLI konstruksi (include paket)","NPWP + Coretax (Rp850rb)","SBU LPJK (Rp30jt+, 30–60 HK) — prioritas utama","ISO non-akreditasi (Rp6jt, paralel SBU)","Beneficial Owner (Rp2,5jt)"],
+       note:"<strong>⚠️ Penting:</strong> SBU butuh tenaga ahli bersertifikat SKK — tanyakan apakah klien sudah punya karyawan bersertifikat."},
+      {title:"Kontraktor UMK Lokal (Proyek Kecamatan)",
+       story:"Bu Sari punya jasa bangunan lokal, kontrak max Rp200jt dari pemerintah daerah. Diminta punya CV dan NIB.",
+       steps:["CV Standar (Rp2,8jt)","NIB KBLI konstruksi (include paket)","NPWP Badan + Coretax (Rp850rb)"],
+       note:"SBU tidak wajib untuk tender kecamatan di bawah threshold — konfirmasi ke klien dulu."}
+    ]
+  },
+  { id:2, icon:"✈️", name:"Travel/Umroh", cat:"Jasa & Pariwisata", color:"#F29520",
+    desc:"Biro perjalanan, PPIU (Umroh), PIHK (Haji Khusus), agen wisata",
+    layers:[
+      {type:"fondasi",label:"Fondasi",items:[{name:"PT Umum (WAJIB)",desc:"PPIU/PIHK wajib PT — PTP/CV tidak bisa dapat izin Kemenag",time:"Sebelum ajukan izin PPIU/PIHK"}]},
+      {type:"wajib",label:"Wajib",items:[
+        {name:"NIB KBLI Perjalanan",desc:"KBLI 79110, 79120, 79900",time:"Bersamaan PT"},
+        {name:"NPWP + Coretax",desc:"Wajib",time:"Setelah PT"},
+        {name:"LKPM Besar",desc:"Per triwulan",time:"Rutin"},
+        {name:"Beneficial Owner",desc:"Wajib Perpres 13/2018",time:"Segera"}
+      ]},
+      {type:"izin",label:"Izin Khusus",items:[
+        {name:"Izin PPIU (Kemenag)",desc:"Modal disetor min. Rp500jt, rekening koran, syarat ketat",time:"Setelah PT lengkap"},
+        {name:"Haji/Umroh Licensing (MP Group)",desc:"Layanan khusus MP Group — mitra tidak diungkap ke klien",time:"Hubungi Tim Khusus"}
+      ]},
+      {type:"hki",label:"HKI",items:[{name:"Merek brand travel",desc:"Penting untuk franchise atau ekspansi cabang",time:"Saat brand stabil"}]}
+    ],
+    umk:{
+      triggers:["Ingin jadi PPIU → PT Umum + izin Kemenag","Paket wisata korporat → PT + PKP","Buka cabang → Akta Cabang + NIB cabang"],
+      u:["PTP/CV tidak bisa → harus PT untuk PPIU","Biro wisata lokal kecil bisa CV untuk paket wisata domestik (bukan umroh)"],
+      n:["PT Umum wajib untuk PPIU/PIHK","Modal disetor min. Rp500jt (syarat PPIU)","LKPM Besar per triwulan","Merek penting untuk franchise/cabang"]
+    },
+    kasus:[
+      {title:"Agen Umroh Baru Ingin Jadi PPIU",
+       story:"Ustadz Rahman ingin buka biro umroh sendiri setelah 5 tahun jadi reseller. Belum punya PT, NIB. Target: musim umroh 6 bulan lagi.",
+       steps:["PT Umum Paket Lengkap (Rp6,5jt) — WAJIB, tidak bisa PTP/CV","NIB KBLI 79110 (include paket)","NPWP + Coretax (Rp850rb)","Koordinasi Tim Haji/Umroh Licensing MP Group","Merek brand (Rp3,5jt) — dianjurkan"],
+       note:"<strong>⚠️ Tanyakan dulu:</strong> Izin PPIU butuh modal disetor Rp500jt di rekening — verifikasi kesiapan modal sebelum proses dimulai."}
+    ]
+  },
+  { id:3, icon:"📦", name:"Ekspor Impor", cat:"Perdagangan Int'l", color:"#D04227",
+    desc:"Trader ekspor, importir umum (API-U), importir produsen (API-P), UMKM ekspor",
+    layers:[
+      {type:"fondasi",label:"Fondasi",items:[{name:"PT Umum / CV",desc:"PT lebih kuat untuk buyers asing, CV bisa untuk skala kecil",time:"Sebelum transaksi pertama"}]},
+      {type:"wajib",label:"Wajib",items:[
+        {name:"NIB + KBLI Perdagangan",desc:"KBLI 46 (grosir) sesuai komoditas",time:"Bersamaan pendirian"},
+        {name:"NIB Impor + API-U/API-P",desc:"Akses kepabeanan — NIB Impor Rp400rb",time:"Sebelum impor pertama"},
+        {name:"NPWP + PKP (jika omset >Rp4,8M)",desc:"Faktur PPN untuk transaksi B2B ekspor",time:"Saat omset melampaui threshold"}
+      ]},
+      {type:"hki",label:"HKI",items:[
+        {name:"Merek (untuk produk ekspor)",desc:"Daftarkan per negara tujuan",time:"Sebelum ekspor pertama"},
+        {name:"Halal + BPOM (jika F&B/kosmetik)",desc:"Cek persyaratan negara tujuan",time:"Sebelum ekspor"}
+      ]},
+      {type:"pendukung",label:"Pendukung",items:[
+        {name:"ISO 22000 / ISO 9001",desc:"Sering diminta buyers Eropa/Amerika",time:"Untuk kontrak besar"},
+        {name:"Beneficial Owner",desc:"Wajib",time:"Segera"}
+      ]}
+    ],
+    umk:{
+      triggers:["Dapat buyer asing → Merek dulu, baru legalitas ekspor","Mau impor bahan baku → API-P + NIB Impor","Masuk retail asing → ISO + Halal + BPOM"],
+      u:["PTP bisa untuk ekspor skala mikro","NIB Impor Rp400rb untuk akses kepabeanan dasar","Halal Self Declare jika eligible","Merek dalam negeri dulu"],
+      n:["PT Umum lebih dipercaya buyers asing","API-P untuk impor bahan baku produksi","PKP wajib jika omset tinggi","ISO untuk kontrak distribusi asing"]
+    },
+    kasus:[
+      {title:"UMKM Kerajinan Dapat Buyer Malaysia",
+       story:"Bu Dewi punya usaha kerajinan anyaman PTP 2 tahun, omset Rp25jt/bulan. Dapat buyer Malaysia — diminta perusahaan resmi + merek + halal.",
+       steps:["Upgrade PTP ke PT Umum (Rp5jt)","NIB Impor + Kepabeanan (Rp400rb)","Merek brand (Rp3,5jt/kelas)","Hak Cipta desain kerajinan (Rp1,9jt)","Halal Self Declare (Rp700rb) jika eligible"],
+       note:"<strong>Tanyakan:</strong> Target negara ekspor — Uni Eropa minta sertifikasi organik terpisah (di luar layanan LegalMP)."}
+    ]
+  },
+  { id:4, icon:"🍔", name:"F&B / Kuliner", cat:"Makanan & Minuman", color:"#E8762C",
+    desc:"Warung, restoran, katering, produk kemasan, franchise F&B",
+    layers:[
+      {type:"fondasi",label:"Fondasi",items:[{name:"PTP / PT Umum / CV",desc:"PTP cukup untuk warung kecil UMK, PT jika mau franchise/investor",time:"Sesegera mungkin"}]},
+      {type:"wajib",label:"Wajib",items:[
+        {name:"NIB + KBLI F&B",desc:"KBLI 56 (restoran/katering), 10 (pengolahan pangan)",time:"Bersamaan pendirian"},
+        {name:"PIRT",desc:"WAJIB untuk produk makanan/minuman kemasan IRT",time:"Sebelum jual produk kemasan"},
+        {name:"NPWP Badan",desc:"Wajib semua badan usaha",time:"Setelah pendirian"}
+      ]},
+      {type:"izin",label:"Izin Khusus",items:[
+        {name:"Halal Self Declare",desc:"Untuk UMK — TIDAK berlaku: bakso, sosis, katering, aqiqah",time:"Setelah NIB aktif"},
+        {name:"Halal Reguler",desc:"WAJIB untuk katering, aqiqah, daging giling — 3–6 bulan via LPH",time:"Sebelum operasional"},
+        {name:"BPOM MD",desc:"Wajib untuk produk industri (minimarket, ekspor)",time:"Setelah merek terdaftar"}
+      ]},
+      {type:"hki",label:"HKI",items:[
+        {name:"Merek brand F&B",desc:"Kelas 30 (makanan) + Kelas 43 (restoran). WAJIB sebelum BPOM",time:"Saat brand stabil"},
+        {name:"Rahasia Dagang (resep)",desc:"Untuk formula/resep khas yang tidak mau dipaten",time:"Opsional"}
+      ]}
+    ],
+    umk:{
+      triggers:["Mau masuk minimarket → BPOM MD + Merek","Mau franchise → PT + Merek multi kelas","Katering/aqiqah → Halal Reguler WAJIB","Omset > Rp4,8M → PKP"],
+      u:["PIRT cukup untuk produk RT/warung","Halal Self Declare — PERHATIKAN pengecualian!","PTP untuk skala kecil","LKPM Kecil per semester"],
+      n:["BPOM MD wajib untuk masuk minimarket/ekspor","Halal Reguler (bukan Self Declare) untuk daging","PT/CV wajib untuk BPOM MD","Merek WAJIB sebelum BPOM — urutan tidak bisa dibalik"]
+    },
+    kasus:[
+      {title:"Katering Aqiqah Mau Masuk Marketplace",
+       story:"Ibu Rahma punya katering aqiqah dari rumah, omset Rp20jt/bulan. Mau masuk marketplace dan terima order korporat.",
+       steps:["PTP Standar (Rp850rb) atau PTP Lengkap (Rp1,25jt)","NPWP Badan (Rp350rb)","Halal REGULER — BUKAN Self Declare karena produk daging/aqiqah","Merek brand (Rp3,5jt) jika mau scale"],
+       note:"<strong>⚠️ KRITIS:</strong> Jangan jual Halal Self Declare untuk katering/aqiqah — melanggar ketentuan BPJPH dan berisiko sanksi."},
+      {title:"Brand Minuman Kemasan Mau Masuk Alfamart",
+       story:"Pak Andi punya brand minuman herbal kemasan, sudah punya PT dan PIRT. Minimarket minta nomor BPOM MD.",
+       steps:["Merek brand (kelas 32 — minuman) DULU jika belum ada","BPOM Izin Edar MD (30–90 HK) — Hubungi Tim","Halal (Self Declare jika UMK eligible, atau Reguler)","Update NIB/KBLI jika perlu (Rp1jt)"],
+       note:"<strong>Urutan:</strong> Merek → BPOM. PIRT tidak cukup untuk minimarket."}
+    ]
+  },
+  { id:5, icon:"🏥", name:"Kesehatan", cat:"Kesehatan & Farmasi", color:"#3D8B8B",
+    desc:"Klinik pratama, apotek, lab klinik, toko alat kesehatan, produk kosmetik/skincare",
+    layers:[
+      {type:"fondasi",label:"Fondasi",items:[{name:"PT Umum / CV",desc:"PT untuk klinik/apotek besar, CV untuk toko alkes kecil",time:"Sebelum operasional"}]},
+      {type:"wajib",label:"Wajib",items:[
+        {name:"NIB + KBLI Kesehatan",desc:"KBLI 86 (klinik), 47 (toko alkes), 20 (kosmetik)",time:"Bersamaan pendirian"},
+        {name:"NPWP + Coretax",desc:"Wajib",time:"Segera"}
+      ]},
+      {type:"izin",label:"Izin Khusus",items:[
+        {name:"BPOM (NA Kosmetik / MD Suplemen)",desc:"Wajib untuk produk yang diedarkan — proses 30–90 HK",time:"Setelah merek terdaftar"},
+        {name:"PKRT",desc:"Produk kesehatan RT: sabun, tisu, kapas, disinfektan",time:"Sebelum edar produk"},
+        {name:"Halal Kosmetik",desc:"Opsional tapi nilai jual sangat tinggi",time:"Setelah BPOM"}
+      ]},
+      {type:"hki",label:"HKI",items:[
+        {name:"Merek brand (WAJIB sebelum BPOM)",desc:"BPOM mensyaratkan merek terdaftar — kelas 3 (kosmetik), 5 (farmasi)",time:"Merek DULU sebelum BPOM"},
+        {name:"Desain Industri (kemasan unik)",desc:"Lindungi kemasan khas dari peniruan",time:"Opsional"}
+      ]},
+      {type:"pendukung",label:"Pendukung",items:[
+        {name:"ISO (untuk lab/alkes ekspor)",desc:"Syarat vendor alkes korporat/pemerintah",time:"Jika diperlukan"},
+        {name:"Beneficial Owner",desc:"Wajib PT",time:"Segera"}
+      ]}
+    ],
+    umk:{
+      triggers:["Mau daftarkan produk ke BPOM → Merek dulu!","Produk kosmetik klaim halal → sertifikasi Halal","Mau masuk pasar ekspor → ISO + Halal","Buka klinik → izin operasional dari Dinkes"],
+      u:["PIRT untuk produk pangan (bukan kosmetik!)","Halal Self Declare untuk produk eligible","PTP bisa tapi terbatas untuk toko kecil","PKRT Kelas I (tisu, kapas) lebih mudah persyaratannya"],
+      n:["PT/CV wajib untuk BPOM NA","Merek WAJIB sebelum BPOM — jangan dibalik","PKRT Kelas II–III (disinfektan, pestisida RT) lebih ketat","ISO untuk alkes ekspor atau tender pemerintah"]
+    },
+    kasus:[
+      {title:"Brand Skincare Lokal Mau Scale Up ke E-Commerce Besar",
+       story:"Bu Lina produksi skincare dari rumah, omset Rp30jt/bulan, sudah punya PTP. Mau masuk Tokopedia Official Brand. Belum punya BPOM dan merek.",
+       steps:["Upgrade PTP ke PT Umum (Rp5jt) — BPOM NA kosmetik perlu PT/CV","Merek brand kelas 3 (Rp3,5jt) — WAJIB DULU","BPOM NA Kosmetik — Hubungi Tim (30–90 HK)","Hak Cipta desain kemasan (Rp1,9jt)","Halal Kosmetik (opsional, nilai jual tinggi)"],
+       note:"<strong>⚠️ URUTAN WAJIB:</strong> PT/CV → Merek → BPOM. Jangan mulai BPOM sebelum merek terdaftar."}
+    ]
+  },
+  { id:6, icon:"🏘️", name:"Properti", cat:"Properti & Real Estat", color:"#5B7FA6",
+    desc:"Developer perumahan, agen properti, kontraktor properti, investasi real estat",
+    layers:[
+      {type:"fondasi",label:"Fondasi",items:[{name:"PT Umum (WAJIB untuk developer)",desc:"Developer properti tidak bisa PTP/CV — butuh PT",time:"Sebelum mulai proyek"}]},
+      {type:"wajib",label:"Wajib",items:[
+        {name:"NIB + KBLI Properti",desc:"KBLI 41011 (gedung hunian), 68 (real estat)",time:"Bersamaan PT"},
+        {name:"PKKPR",desc:"WAJIB — kesesuaian tata ruang wilayah sebelum membangun",time:"Sebelum IMB/PBG diurus"},
+        {name:"NPWP + PKP",desc:"Jual beli properti kena PPN 11% — PKP wajib",time:"PT berdiri + omset aktif"},
+        {name:"LKPM Besar + Beneficial Owner",desc:"Wajib untuk PT",time:"Segera"}
+      ]},
+      {type:"izin",label:"Izin Khusus",items:[
+        {name:"SBU (jika developer juga kontraktor)",desc:"Wajib jika bangun sendiri + ada IUJK",time:"Paralel PT"}
+      ]},
+      {type:"hki",label:"HKI",items:[{name:"Merek nama developer/perumahan",desc:"Terutama jika ada rencana buka cluster baru/franchise",time:"Saat brand stabil"}]}
+    ],
+    umk:{
+      triggers:["Mau bangun cluster → PT + PKKPR DULU","Jual properti kena PPN → PKP wajib","Buka cabang di kota lain → Akta Cabang","Mitra/investor masuk → Perubahan PT"],
+      u:["Agen properti individual → CV cukup","PKKPR tidak wajib untuk agen","LKPM Kecil jika skala kecil","Tidak ada jalur UMK untuk developer — PT wajib"],
+      n:["PT Umum WAJIB untuk developer","PKKPR adalah gating item — tanpa ini PBG tidak bisa diurus","PKP wajib karena transaksi properti kena PPN","SBU jika ada elemen konstruksi","LKPM Besar per triwulan"]
+    },
+    kasus:[
+      {title:"Developer Perumahan Kecil (20 Unit)",
+       story:"Pak Denny arsitek ingin bangun perumahan 20 unit di lahan milik sendiri. Selama ini hanya jasa desain. Modal sendiri.",
+       steps:["PT Umum Paket Lengkap (Rp6,5jt) — WAJIB, CV tidak cukup","PKKPR (Rp4,5jt) — gating item, urus pertama!","NIB KBLI 41011 (include paket)","NPWP + PKP (Rp350rb + Rp2,2jt)","Coretax Badan (Rp500rb)","Beneficial Owner (Rp2,5jt)"],
+       note:"<strong>⚠️ Tanyakan:</strong> Apakah lahan sudah dicek tata ruangnya? PKKPR adalah langkah pertama — tanpa ini proyek tidak bisa mulai."},
+      {title:"Agen Properti Individual Mau Buka Kantor",
+       story:"Bu Nita agen properti freelance 5 tahun, mau buka kantor sendiri dan rekrut agen. Klien mulai tanya dokumen resmi.",
+       steps:["CV Standar (Rp2,8jt) — cukup untuk agen properti","NIB KBLI 68200 (real estat atas balas jasa)","NPWP + Coretax (Rp850rb)","Merek brand agensi (Rp3,5jt)"],
+       note:"Agen properti bukan developer. CV sudah cukup. PKKPR tidak diperlukan."}
+    ]
+  },
+  { id:7, icon:"🏭", name:"Manufaktur", cat:"Industri & Produksi", color:"#7B5EA7",
+    desc:"Pabrik skala kecil-menengah, industri pengolahan, pabrikan FMCG",
+    layers:[
+      {type:"fondasi",label:"Fondasi",items:[{name:"PT Umum / CV",desc:"PT untuk skala menengah ke atas, CV untuk mikro industri",time:"Sebelum produksi"}]},
+      {type:"wajib",label:"Wajib",items:[
+        {name:"NIB + KBLI Industri",desc:"KBLI 10–33 (industri pengolahan sesuai produk)",time:"Bersamaan pendirian"},
+        {name:"PKKPR",desc:"WAJIB untuk lokasi di kawasan industri",time:"Sebelum operasional"},
+        {name:"NPWP + PKP + LKPM + Beneficial Owner",desc:"Semua wajib untuk manufaktur formal",time:"Segera"}
+      ]},
+      {type:"izin",label:"Izin Khusus",items:[
+        {name:"BPOM (pangan olahan, kosmetik)",desc:"Wajib sebelum edar — proses 30–90 HK",time:"Setelah merek"},
+        {name:"Halal (Self Declare atau Reguler)",desc:"Pabrik umumnya jalur Reguler",time:"Setelah BPOM/sebelum edar"},
+        {name:"PKRT + ISO (9001/22000/14001)",desc:"ISO 22000 untuk pangan; 22000 untuk ekspor",time:"Untuk ekspor/tender besar"}
+      ]},
+      {type:"hki",label:"HKI",items:[
+        {name:"Merek + Desain Industri + Paten",desc:"Merek untuk brand; Desain untuk kemasan; Paten untuk inovasi teknis",time:"Sebelum produksi massal"},
+        {name:"Rahasia Dagang",desc:"Formula/proses unik yang tidak ingin dipaten",time:"Segera"}
+      ]}
+    ],
+    umk:{
+      triggers:["Produk mau masuk minimarket/ekspor → BPOM","Mau jual ke luar negeri → ISO + Halal","Ada inovasi teknis → Paten","Formula khas → Rahasia Dagang ASAP"],
+      u:["PIRT cukup untuk produk pangan IRT","Halal Self Declare jika eligible","CV lebih hemat untuk pabrik mikro","Rahasia Dagang untuk formula tanpa biaya besar"],
+      n:["BPOM MD/NA wajib untuk skala industri","Halal Reguler (bukan Self Declare)","PT WAJIB untuk BPOM MD","ISO 22000 untuk distribusi modern/ekspor","Paten untuk inovasi teknis baru"]
+    },
+    kasus:[
+      {title:"Pabrik AMDK Skala Kecil",
+       story:"Pak Eko ingin buka depot AMDK dengan isi ulang galon bermerek sendiri. Modal Rp300jt, lokasi di kawasan industri ringan.",
+       steps:["CV Lengkap (Rp4,8jt) atau PT jika mau scale","PKKPR (Rp4,5jt) — kawasan industri wajib","NIB KBLI 11010 (industri AMDK)","Merek AMDK kelas 32 (Rp3,5jt) — WAJIB sebelum BPOM","BPOM MD (Hubungi Tim) — kategori risiko tinggi","Halal (cek eligibilitas dengan tim)"],
+       note:"<strong>⚠️ BPOM AMDK</strong> persyaratan ketat + uji lab air wajib. Tanyakan apakah sumber air sudah ada hasil uji."},
+      {title:"Produsen Kosmetik Rumahan Mau Naik Kelas",
+       story:"Bu Reni produksi skincare rumahan, omset Rp60jt/bulan, sudah punya PTP + PIRT. Mau masuk TikTok Shop Official Brand, butuh BPOM NA.",
+       steps:["Upgrade PTP ke PT Umum (Rp5jt)","Merek kelas 3 (kosmetik) DULU (Rp3,5jt)","BPOM NA Kosmetik (Hubungi Tim)","Hak Cipta desain kemasan (Rp1,9jt)","Halal Kosmetik (opsional, nilai jual tinggi)"],
+       note:"<strong>Urutan WAJIB:</strong> PT/CV → Merek → BPOM. PIRT tidak berlaku untuk kosmetik."}
+    ]
+  },
+  { id:8, icon:"👨‍💻", name:"Jasa Profesional", cat:"Konsultansi & IT", color:"#2E7D32",
+    desc:"Konsultan bisnis/hukum, digital agency, software house, desainer, fotografer komersial",
+    layers:[
+      {type:"fondasi",label:"Fondasi",items:[{name:"PTP / CV / PT / Firma",desc:"PTP solo profesional; PT untuk agency; Firma untuk profesi bersama (advokat)",time:"Tergantung skala"}]},
+      {type:"wajib",label:"Wajib",items:[
+        {name:"NIB + KBLI Jasa",desc:"KBLI 62 (IT), 70 (konsultan), 73 (iklan), 74 (kreatif)",time:"Bersamaan pendirian"},
+        {name:"NPWP + Coretax",desc:"Wajib",time:"Segera"},
+        {name:"TD PSE",desc:"WAJIB jika punya platform/aplikasi/website",time:"Segera setelah platform live"}
+      ]},
+      {type:"hki",label:"HKI",items:[
+        {name:"Merek brand agency",desc:"Kelas 35 (bisnis), 42 (IT)",time:"Saat scale"},
+        {name:"Hak Cipta Software",desc:"Proteksi kode/aplikasi (Rp2,9jt)",time:"Segera setelah selesai"},
+        {name:"Hak Cipta karya kreatif",desc:"Desain, foto, konten (Rp1,9jt)",time:"Segera"}
+      ]},
+      {type:"pajak",label:"Pajak",items:[{name:"PKP",desc:"Klien korporat minta faktur PPN — hampir selalu dibutuhkan",time:"Saat omset naik > Rp4,8M"}]},
+      {type:"pendukung",label:"Pendukung",items:[
+        {name:"ISO 27001 (IT Security)",desc:"Syarat vendor IT korporat/pemerintah",time:"Untuk klien enterprise"},
+        {name:"E-Katalog LKPP",desc:"Jadi vendor IT/konsultan pemerintah",time:"Setelah PT + NIB"}
+      ]}
+    ],
+    umk:{
+      triggers:["Punya aplikasi/platform → TD PSE wajib","Klien minta faktur PPN → PKP","Mau kontrak pemerintah → E-Katalog + ISO","Software selesai → Hak Cipta ASAP"],
+      u:["PTP cukup untuk freelancer/solopreneur","Hak Cipta karya penting bahkan skala kecil","TD PSE wajib jika ada platform (tidak ada pengecualian UMK)","PKP opsional tapi mungkin dibutuhkan klien korporat kecil"],
+      n:["PT Umum untuk agency dengan tim","PKP wajib karena klien korporat butuh faktur PPN","ISO 27001 untuk kontrak enterprise","E-Katalog untuk jadi vendor IT pemerintah"]
+    },
+    kasus:[
+      {title:"Software House Mau Masuk Tender Pemerintah",
+       story:"Tim developer 5 orang, selama ini custom software untuk startup. Dapat tawaran proyek Kominfo — diminta PT, ISO 27001, dan e-katalog.",
+       steps:["PT Umum Paket Lengkap (Rp6,5jt)","ISO Akreditasi 27001 (Rp11jt) — mulai PALING AWAL (60–120 HK)","E-Katalog LKPP (Rp750rb)","Hak Cipta Software (Rp2,9jt)","TD PSE (Rp750rb) jika ada platform","PKP (Rp2,2jt)"],
+       note:"<strong>Prioritas waktu:</strong> ISO 27001 proses 60–120 HK — mulai dulu sebelum proses lain."}
+    ]
+  },
+  { id:9, icon:"🏫", name:"Pendidikan/Sosial", cat:"Non-Profit & Sosial", color:"#546E7A",
+    desc:"Pesantren, sekolah swasta, lembaga pelatihan, panti asuhan, LSM, komunitas sosial",
+    layers:[
+      {type:"fondasi",label:"Fondasi",items:[
+        {name:"Yayasan (untuk sekolah/pesantren)",desc:"Wajib Yayasan untuk izin sekolah swasta dari Kemendikbud",time:"Sebelum operasional resmi"},
+        {name:"Perkumpulan (komunitas/LSM)",desc:"Untuk organisasi berbasis anggota, komunitas, paguyuban",time:"Untuk formalisasi komunitas"},
+        {name:"Koperasi (jika ada usaha kolektif)",desc:"Jika ada aktivitas ekonomi anggota",time:"Jika diperlukan"}
+      ]},
+      {type:"wajib",label:"Wajib",items:[
+        {name:"NIB + KBLI Pendidikan",desc:"KBLI 85 (pendidikan), 88 (sosial)",time:"Setelah pendirian"},
+        {name:"NPWP + Beneficial Owner",desc:"Wajib meski non-profit",time:"Segera"}
+      ]},
+      {type:"izin",label:"Izin Khusus",items:[{name:"Izin Operasional Diknas/Dinsos",desc:"Dari Dinas setempat — LegalMP bantu dokumen pendukung saja",time:"Setelah Yayasan terdaftar"}]},
+      {type:"hki",label:"HKI",items:[{name:"Merek nama lembaga",desc:"Terutama jika buka cabang atau franchisekan program",time:"Dianjurkan"}]}
+    ],
+    umk:{
+      triggers:["Mau terima donasi resmi → Yayasan","Komunitas mau berbadan hukum → Perkumpulan","Pesantren + unit usaha → Yayasan + PT/CV anak usaha","Buka cabang sekolah → Akta Perubahan"],
+      u:["Kekayaan awal Yayasan min. Rp10 juta","Perkumpulan min. 4 pendiri","AD/ART wajib untuk Perkumpulan"],
+      n:["Yayasan tidak bisa bagi keuntungan ke pendiri","Aset Yayasan tidak bisa dialihkan ke pribadi","Jika mau unit usaha → dirikan PT/CV terpisah sebagai anak usaha","Donasi ke Yayasan bisa dari laba anak usaha"]
+    },
+    kasus:[
+      {title:"Pesantren Mau Buka Unit Bisnis",
+       story:"Kiai Ahmad punya pesantren, sudah ada Yayasan. Ingin buka unit usaha (toko, katering, kantin) untuk menopang keuangan pesantren.",
+       steps:["Yayasan sudah ada — pertahankan sebagai induk","Dirikan PT Umum atau CV baru sebagai anak usaha","NIB KBLI sesuai jenis usaha","Profit PT/CV disalurkan ke Yayasan sebagai donasi","NPWP + Coretax PT baru (Rp850rb)"],
+       note:"<strong>Struktur:</strong> Yayasan tidak bisa operasikan bisnis langsung. Solusi: anak usaha PT/CV terpisah."},
+      {title:"Komunitas Hobi 50 Orang Mau Berbadan Hukum",
+       story:"Komunitas kolektor vintage 50 orang mau formalisasi agar bisa buka rekening komunitas dan adakan pameran resmi.",
+       steps:["Perkumpulan Standar (Rp5,5jt) — min. 4 pendiri","NIB + KBLI 94 (organisasi/komunitas)","NPWP Perkumpulan (Rp350rb)","Rekening komunitas (Rp200rb) — setelah Perkumpulan terdaftar"],
+       note:"Perkumpulan proses 14–30 HK karena nama perlu verifikasi Kemenkumham."}
+    ]
+  },
+  { id:10, icon:"👗", name:"Fashion / Retail", cat:"Perdagangan & Brand", color:"#C0392B",
+    desc:"Brand fashion lokal, toko retail, reseller, importir fashion, produk aksesori",
+    layers:[
+      {type:"fondasi",label:"Fondasi",items:[{name:"PTP / CV / PT Umum",desc:"PTP untuk solopreneur; CV/PT jika ada mitra/investor atau mau franchise",time:"Tergantung skala"}]},
+      {type:"wajib",label:"Wajib",items:[
+        {name:"NIB + KBLI Perdagangan",desc:"KBLI 47 (retail), 46 (grosir), 14 (industri pakaian)",time:"Bersamaan pendirian"},
+        {name:"NPWP",desc:"Wajib",time:"Segera"},
+        {name:"NIB Impor (jika impor produk)",desc:"API-U + Kepabeanan (Rp400rb)",time:"Sebelum impor pertama"}
+      ]},
+      {type:"hki",label:"HKI",items:[
+        {name:"Merek brand fashion (SANGAT DIANJURKAN)",desc:"Kelas 25 (pakaian), 18 (tas/aksesoris)",time:"Saat brand sudah stabil"},
+        {name:"Desain Industri",desc:"Pola/motif/kemasan khas yang ingin dilindungi",time:"Opsional"}
+      ]},
+      {type:"izin",label:"Izin Khusus",items:[
+        {name:"Halal (baju muslim)",desc:"Nilai jual tinggi untuk pasar Muslim",time:"Opsional"},
+        {name:"BPOM (jika ada produk kosmetik/parfum)",desc:"Wajib untuk produk perawatan yang diedarkan",time:"Setelah merek"}
+      ]}
+    ],
+    umk:{
+      triggers:["Brand sudah dikenal → Merek ASAP","Mau franchise → PT + Merek + Akta Waralaba","Mau impor → API-U + NIB Impor","Masuk marketplace besar → PKP jika omset naik"],
+      u:["PTP cukup untuk solopreneur/reseller","Merek sangat dianjurkan bahkan skala kecil","Halal opsional tapi meningkatkan daya jual","LKPM Kecil per semester"],
+      n:["PT wajib untuk franchise resmi","Merek WAJIB — lebih dari 1 kelas jika multi produk","Desain Industri untuk produk dengan desain sangat khas","Akta Perjanjian Waralaba (notaril) jika buka franchise"]
+    },
+    kasus:[
+      {title:"Brand Busana Muslim Mau Buka Franchise (10 Outlet)",
+       story:"Brand hijab lokal omset Rp150jt/bulan, saat ini hanya punya PTP. Ingin buka 10 outlet franchise — diminta merek terdaftar dan PT.",
+       steps:["Upgrade PTP ke PT Umum (Rp5jt) — omset jauh melampaui UMK","Merek kelas 25 + kelas 35 (Rp7jt, 2 kelas)","Desain Industri jika ada motif khas (Rp3,5jt)","Hak Cipta katalog/konten (Rp1,9jt)","Akta Notaril perjanjian waralaba (Rp2,5jt)","Halal (opsional, nilai franchise naik)"],
+       note:"Franchise butuh perjanjian waralaba yang dikuatkan notaris. Merek HARUS sudah terdaftar sebelum buka franchise."}
+    ]
+  },
+  { id:11, icon:"🌐", name:"Digital / Platform", cat:"Teknologi & Digital", color:"#1565C0",
+    desc:"Startup, marketplace, SaaS, konten kreator, influencer, media online, e-commerce",
+    layers:[
+      {type:"fondasi",label:"Fondasi",items:[{name:"PTP / PT Umum",desc:"PTP untuk solo kreator; PT untuk startup yang mau terima investor",time:"Segera untuk monetisasi"}]},
+      {type:"wajib",label:"Wajib",items:[
+        {name:"NIB + KBLI Digital",desc:"KBLI 62 (IT), 63 (informasi), 73 (iklan), 74 (kreatif)",time:"Bersamaan pendirian"},
+        {name:"TD PSE",desc:"WAJIB jika ada platform/aplikasi/website — denda besar jika tidak punya",time:"Segera setelah platform live"},
+        {name:"NPWP + Coretax",desc:"Wajib, termasuk kreator konten yang monetisasi",time:"Segera"}
+      ]},
+      {type:"hki",label:"HKI",items:[
+        {name:"Merek brand digital",desc:"Kelas 42 (software/IT), 35 (marketplace)",time:"Saat brand stabil"},
+        {name:"Hak Cipta Software/Konten",desc:"Software: Rp2,9jt | Konten kreatif: Rp1,9jt",time:"Segera setelah selesai dibuat"}
+      ]},
+      {type:"pajak",label:"Pajak",items:[{name:"PKP",desc:"Wajib jika omset >Rp4,8M — termasuk revenue dari Google/Meta Ads",time:"Saat omset melampaui threshold"}]},
+      {type:"pendukung",label:"Pendukung",items:[
+        {name:"ISO 27001 (data security)",desc:"Untuk klien enterprise atau platform data besar",time:"Jika diperlukan"},
+        {name:"E-Katalog LKPP + Beneficial Owner",desc:"Platform/SaaS yang mau jual ke pemerintah; BO wajib PT",time:"Setelah PT + NIB"}
+      ]}
+    ],
+    umk:{
+      triggers:["Platform live → TD PSE ASAP","Investor masuk → PT + Beneficial Owner","Revenue naik → PKP + SPT Badan","Ada aplikasi baru → Hak Cipta Software"],
+      u:["PTP cukup untuk kreator konten solo","TD PSE wajib bahkan untuk platform kecil","Hak Cipta konten penting bahkan skala kecil"],
+      n:["PT wajib jika ada investor","Beneficial Owner wajib","PKP wajib jika omset > threshold","ISO 27001 untuk enterprise client","TD PSE wajib + sanksi berat jika tidak punya"]
+    },
+    kasus:[
+      {title:"Kreator Konten 500K Followers Mau Buka Agency",
+       story:"Kak Dina content creator 500K followers IG+TikTok, omset endorsement Rp25jt/bulan. Mau buka agency, rekrut tim, dan terima kontrak korporat.",
+       steps:["PT Umum Standar (Rp4,5jt)","NIB KBLI 73100 + 74100","NPWP + Coretax (Rp850rb)","PKP (Rp2,2jt)","Merek nama agency (Rp3,5jt)","Hak Cipta template konten (Rp1,9jt)"],
+       note:"Tanyakan apakah ada rencana buat platform sendiri — jika ya, tambahkan TD PSE (Rp750rb)."},
+      {title:"Startup Marketplace Lokal Dapat Seed Funding",
+       story:"Tim 3 orang bangun marketplace produk lokal, 5.000+ pengguna, dapat seed funding dari angel investor. Investor minta struktur perusahaan resmi.",
+       steps:["PT Umum Paket Lengkap (Rp6,5jt)","TD PSE (Rp750rb) — WAJIB untuk marketplace","Merek kelas 35 + 42 (Rp7jt, 2 kelas)","Hak Cipta Software platform (Rp2,9jt)","Beneficial Owner (Rp2,5jt)","PKP jika revenue sudah > threshold (Rp2,2jt)"],
+       note:"<strong>Flag ke klien:</strong> Jika investor asing masuk → perlu perubahan ke PT PMA (Rp7jt)."}
+    ]
+  },
+  { id:12, icon:"🌾", name:"Pertanian", cat:"Agrikultur & Pangan", color:"#558B2F",
+    desc:"Petani, peternak, nelayan, pengolah hasil pertanian, agribisnis, kelompok tani",
+    layers:[
+      {type:"fondasi",label:"Fondasi",items:[{name:"PTP / CV / PT / Koperasi",desc:"PTP untuk petani kecil; Koperasi untuk kelompok tani; PT untuk agribisnis besar",time:"Tergantung skala dan struktur"}]},
+      {type:"wajib",label:"Wajib",items:[
+        {name:"NIB + KBLI Pertanian",desc:"KBLI 01 (pertanian), 03 (perikanan), 10 (pengolahan pangan)",time:"Bersamaan pendirian"},
+        {name:"NPWP",desc:"Wajib",time:"Segera"},
+        {name:"PIRT",desc:"Untuk produk olahan IRT (keripik, sambal, ikan asin kemasan)",time:"Sebelum jual produk olahan"}
+      ]},
+      {type:"izin",label:"Izin Khusus",items:[
+        {name:"Halal Self Declare",desc:"UMK yang eligible — tidak untuk daging giling/fermentasi kompleks",time:"Setelah NIB"},
+        {name:"Halal Reguler",desc:"Untuk RPH, pengolahan daging, produk fermentasi",time:"Proses 3–6 bulan"},
+        {name:"BPOM MD",desc:"Produk olahan industri — mau masuk minimarket/ekspor",time:"Setelah merek"},
+        {name:"API-U (ekspor komoditas)",desc:"Kopi, rempah, hasil laut — NIB Impor Rp400rb",time:"Sebelum ekspor pertama"}
+      ]},
+      {type:"hki",label:"HKI",items:[{name:"Merek brand produk",desc:"Beras premium, kopi, madu, olahan — kelas 29/30/32",time:"Saat produk mau scale"}]},
+      {type:"pendukung",label:"Pendukung",items:[{name:"ISO 22000 (food safety)",desc:"Wajib untuk ekspor ke Eropa/Amerika",time:"Untuk kontrak ekspor besar"}]}
+    ],
+    umk:{
+      triggers:["Dapat buyer asing → Merek + API-U + ISO","Produk mau masuk supermarket → BPOM + Merek","Kelompok tani mau formalisasi → Koperasi","Peternakan daging → Halal Reguler wajib"],
+      u:["PTP cukup untuk petani/peternak kecil","PIRT untuk produk olahan RT","Halal Self Declare (cek eligibilitas produk)","Koperasi untuk usaha kolektif kelompok tani"],
+      n:["PT untuk agribisnis besar/ekspor","BPOM MD untuk produk industri","ISO 22000 untuk ekspor ke buyer internasional","Halal Reguler untuk produk daging/RPH"]
+    },
+    kasus:[
+      {title:"Petani Kopi Arabika Dapat Buyer dari Eropa",
+       story:"Pak Hendra petani kopi arabika di Aceh, omset Rp80jt/bulan. Dapat buyer dari Eropa lewat pameran — diminta badan usaha resmi, merek, dan sertifikat halal.",
+       steps:["CV Standar (Rp2,8jt) atau PTP Standar (Rp850rb)","NIB KBLI 01270 (kopi) + KBLI perdagangan","Merek brand kopi kelas 30 (Rp3,5jt)","Halal Self Declare (Rp700rb) — kopi murni biasanya eligible","API-U + NIB Impor untuk akses kepabeanan ekspor (Rp400rb)","ISO 22000 jika buyer Eropa mensyaratkan (Rp6jt+)"],
+       note:"<strong>Tanyakan:</strong> Uni Eropa sering minta sertifikasi organik (EU Organic) — di luar layanan LegalMP tapi info penting untuk klien."},
+      {title:"20 Peternak Ayam Kampung Mau Gabung & Jual Langsung",
+       story:"20 peternak ayam kampung di Jawa Tengah ingin gabung, jual langsung ke restoran/supermarket. Butuh legalitas kolektif.",
+       steps:["Koperasi Standar (Rp7jt) — 20 anggota memenuhi syarat minimum","NIB KBLI 01450 (peternakan unggas) + perdagangan","Halal REGULER — WAJIB untuk produk daging ayam","LKPM Kecil per semester"],
+       note:"<strong>Edukasi klien:</strong> NIK Koperasi untuk akses KUR baru bisa diperoleh min. 1 tahun setelah 1 kali RAT."}
+    ]
+  },
+  { id:13, icon:"🚛", name:"Transportasi", cat:"Transportasi & Logistik", color:"#6D4C41",
+    desc:"Jasa pengiriman, ekspedisi, kurir, pergudangan, freight forwarding, rantai pasok",
+    layers:[
+      {type:"fondasi",label:"Fondasi",items:[{name:"CV / PT Umum",desc:"CV untuk armada kecil; PT untuk ekspedisi menengah-besar atau kontrak korporat",time:"Sebelum operasional"}]},
+      {type:"wajib",label:"Wajib",items:[
+        {name:"NIB + KBLI Transportasi",desc:"KBLI 49 (darat), 50 (laut), 52 (pergudangan), 53 (pos/kurir)",time:"Bersamaan pendirian"},
+        {name:"NPWP + Coretax + LKPM + Beneficial Owner",desc:"Semua wajib untuk badan usaha formal",time:"Segera"}
+      ]},
+      {type:"izin",label:"Izin Khusus",items:[{name:"Izin Angkutan (Kemenhub)",desc:"Untuk angkutan umum/barang resmi — LegalMP bantu dokumen pendukung",time:"Setelah NIB"}]},
+      {type:"pajak",label:"Pajak",items:[{name:"PKP",desc:"Klien korporat/marketplace biasanya minta faktur PPN",time:"Saat ada kontrak korporat"}]},
+      {type:"hki",label:"HKI",items:[{name:"Merek brand logistik",desc:"Terutama jika membangun brand ekspedisi yang mau scale",time:"Saat scale"}]},
+      {type:"pendukung",label:"Pendukung",items:[
+        {name:"ISO 9001 (mutu layanan)",desc:"Syarat vendor logistik korporat/BUMN",time:"Untuk kontrak besar"},
+        {name:"E-Katalog LKPP",desc:"Vendor logistik/pengiriman pemerintah",time:"Setelah PT + NIB"}
+      ]}
+    ],
+    umk:{
+      triggers:["Kontrak dengan marketplace → PKP wajib","Dapat kontrak BUMN → PT + ISO 9001","Mau buka gudang resmi → KBLI 52 + PKKPR","Mau ekspansi armada → Perubahan modal PT"],
+      u:["CV cukup untuk kurir lokal/armada kecil","PKP opsional jika klien masih individu","LKPM Kecil per semester","Izin angkutan dari Dishub lokal — koordinasi terpisah"],
+      n:["PT untuk ekspedisi menengah-besar","PKP wajib jika kontrak dengan marketplace/korporat","ISO 9001 untuk tender logistik korporat","E-Katalog untuk vendor logistik pemerintah"]
+    },
+    kasus:[
+      {title:"Jasa Kurir Lokal Dapat Kontrak Marketplace Besar",
+       story:"Pak Rizky punya armada 5 motor kurir lokal di Surabaya, omset Rp30jt/bulan. Dapat kontrak marketplace — diminta CV/PT, NIB, dan PKP untuk faktur pajak.",
+       steps:["CV Standar (Rp2,8jt) — lebih hemat, cukup untuk skala ini","NIB KBLI 53200 (jasa kurir) — include paket","NPWP Badan + Coretax (Rp850rb)","PKP (Rp2,2jt) — marketplace tagih dengan PPN"],
+       note:"<strong>Tanyakan:</strong> Apakah sudah punya izin angkutan dari Dishub? LegalMP bantu badan usaha; izin angkutan koordinasi dengan Dishub lokal."}
+    ]
+  },
+  { id:14, icon:"💰", name:"Jasa Keuangan", cat:"Keuangan & Investasi", color:"#1B5E20",
+    desc:"Koperasi simpan pinjam, arisan formal, investasi kolektif, kelompok simpan pinjam",
+    layers:[
+      {type:"fondasi",label:"Fondasi",items:[
+        {name:"Koperasi Simpan Pinjam (WAJIB untuk KSP)",desc:"Kegiatan simpan pinjam wajib Koperasi — bukan PT/CV biasa",time:"Min. 20 anggota pendiri"},
+        {name:"PT (untuk platform fintech/pinjol)",desc:"PT + Izin OJK — sangat kompleks, LegalMP bantu pendirian PT saja",time:"Sebelum platform live"}
+      ]},
+      {type:"wajib",label:"Wajib",items:[
+        {name:"Akta + SK Kemenkumham (Koperasi)",desc:"Proses 6–8 HK, paket Rp6,5–7jt",time:"Segera"},
+        {name:"NIB KBLI 64130 + NPWP + AD/ART",desc:"Semua wajib dalam satu paket pendirian",time:"Bersamaan"}
+      ]},
+      {type:"pajak",label:"Pajak",items:[{name:"SPT Tahunan Badan",desc:"Koperasi tetap wajib lapor SPT meski tidak profit",time:"Tahunan"}]}
+    ],
+    umk:{
+      triggers:["Arisan mau formal → Koperasi Simpan Pinjam","Mau akses KUR → Koperasi harus sudah RAT 1x","Komunitas butuh rekening kolektif → Koperasi","Mau buka simpan pinjam online → PT + OJK"],
+      u:["Min. 20 anggota pendiri (Koperasi Primer)","NIK Koperasi baru bisa 1 tahun setelah RAT pertama","Modal dari simpanan pokok anggota","KSP bisa akses KUR setelah berbadan hukum"],
+      n:["Fintech/P2P Lending → PT + Izin OJK (sangat kompleks)","KSP besar diawasi OJK","Modal minimum berbeda untuk skala besar"]
+    },
+    kasus:[
+      {title:"Arisan Warga 30 Orang Mau Jadi Koperasi Resmi",
+       story:"Komunitas warga 30 orang punya arisan Rp500rb/bulan selama 5 tahun. Mau formalisasi agar ada perlindungan hukum dan bisa akses KUR.",
+       steps:["Koperasi Simpan Pinjam Standar (Rp7jt) — 30 anggota memenuhi syarat","AD/ART Koperasi (include paket)","NIB KBLI 64130 (koperasi simpan pinjam)","NPWP Koperasi (Rp350rb)","SPT Tahunan Nihil setiap tahun (Rp1,5jt)"],
+       note:"<strong>Manage ekspektasi:</strong> NIK Koperasi untuk akses KUR baru bisa min. 1 tahun setelah 1 kali RAT — jelaskan timeline ini di awal."}
+    ]
+  },
+  { id:15, icon:"🎪", name:"Event Organizer", cat:"Kreatif & Hiburan", color:"#AD1457",
+    desc:"EO, MICE, wedding organizer, konser, pameran, entertainer, biro iklan kreatif",
+    layers:[
+      {type:"fondasi",label:"Fondasi",items:[{name:"CV / PT Umum",desc:"CV untuk EO kecil; PT untuk MICE skala besar atau kontrak korporat",time:"Sebelum kontrak pertama"}]},
+      {type:"wajib",label:"Wajib",items:[
+        {name:"NIB + KBLI EO/Hiburan",desc:"KBLI 82300 (EO), 90 (seni/hiburan), 73 (periklanan)",time:"Bersamaan pendirian"},
+        {name:"NPWP + Coretax + LKPM",desc:"Wajib",time:"Segera"}
+      ]},
+      {type:"pajak",label:"Pajak",items:[{name:"PKP",desc:"Klien korporat/BUMN minta faktur PPN — hampir selalu dibutuhkan",time:"Saat ada kontrak korporat"}]},
+      {type:"hki",label:"HKI",items:[
+        {name:"Merek brand EO",desc:"Kelas 41 (hiburan), 35 (bisnis) — saat scale",time:"Saat scale"},
+        {name:"Hak Cipta konsep acara/konten",desc:"Dekorasi unik, konsep event khas",time:"Segera"}
+      ]},
+      {type:"pendukung",label:"Pendukung",items:[{name:"Akta Notaril (perjanjian klien)",desc:"Template kontrak EO — perlindungan hukum event besar",time:"Dianjurkan untuk event besar"}]}
+    ],
+    umk:{
+      triggers:["Dapat kontrak BUMN → PT + PKP","Brand EO dikenal → Merek ASAP","Konsep acara khas → Hak Cipta","Kontrak besar → Akta Notaril perjanjian"],
+      u:["CV cukup untuk EO wedding/komunitas lokal","PKP opsional jika klien masih individu","Hak Cipta penting bahkan untuk EO kecil","LKPM Kecil per semester"],
+      n:["PT wajib untuk kontrak BUMN/korporat besar","PKP hampir selalu dibutuhkan","Merek penting jika brand sudah dikenal luas"]
+    },
+    kasus:[
+      {title:"EO Wedding Mau Ambil Klien Korporat (BUMN)",
+       story:"Bu Sinta punya EO wedding dikenal di Instagram, omset Rp80jt/bulan. Dapat tawaran BUMN untuk annual gathering Rp500jt — diminta PT, PKP, dan sertifikat merek.",
+       steps:["PT Umum Paket Lengkap (Rp6,5jt) — CV tidak cukup untuk kontrak BUMN","PKP (Rp2,2jt) — wajib untuk faktur PPN klien korporat","Coretax Badan (Rp500rb)","Merek brand EO kelas 41 (Rp3,5jt)","Hak Cipta konsep acara khas (Rp1,9jt)","Akta Notaril template kontrak EO (Rp2,5jt)"],
+       note:"<strong>Tanyakan:</strong> Apakah sudah punya template kontrak standar? Jika tidak, rekomendasikan Akta Notaril untuk perlindungan hukum."}
+    ]
+  },
+  { id:16, icon:"👷", name:"Jasa Tenaga Kerja", cat:"Ketenagakerjaan & HR", color:"#4A148C",
+    desc:"Perusahaan outsourcing, agen rekrutmen, platform matching tenaga kerja, jasa HR",
+    layers:[
+      {type:"fondasi",label:"Fondasi",items:[{name:"PT Umum (WAJIB untuk outsourcing formal)",desc:"Outsourcing formal wajib PT; CV hanya untuk rekrutmen lokal kecil",time:"Sebelum operasional"}]},
+      {type:"wajib",label:"Wajib",items:[
+        {name:"NIB + KBLI Ketenagakerjaan",desc:"KBLI 78 (ketenagakerjaan), 80 (keamanan), 82 (jasa bisnis)",time:"Bersamaan PT"},
+        {name:"NPWP + Coretax + LKPM + Beneficial Owner",desc:"Semua wajib untuk PT formal",time:"Segera"}
+      ]},
+      {type:"izin",label:"Izin Khusus",items:[
+        {name:"Izin SIUP3 / Perusahaan Outsourcing (Kemenaker)",desc:"Wajib untuk penyaluran TK formal — LegalMP bantu dokumen pendukung",time:"Setelah PT + NIB"},
+        {name:"TD PSE (jika platform digital)",desc:"Wajib jika ada aplikasi matching tenaga kerja",time:"Segera setelah platform live"}
+      ]},
+      {type:"pajak",label:"Pajak",items:[{name:"PKP",desc:"Klien korporat/hotel/restoran minta faktur PPN",time:"Saat ada kontrak korporat"}]},
+      {type:"hki",label:"HKI",items:[{name:"Merek platform rekrutmen",desc:"Untuk platform digital yang sudah establish",time:"Saat scale"}]},
+      {type:"pendukung",label:"Pendukung",items:[{name:"ISO 9001",desc:"Syarat vendor HR/outsourcing untuk korporat/BUMN",time:"Untuk kontrak besar"}]}
+    ],
+    umk:{
+      triggers:["Mau salurkan TK formal → Izin Kemenaker","Ada platform matching → TD PSE wajib","Dapat kontrak hotel/BUMN → PT + PKP","Mau kirim TKI ke LN → P3MI (konsultasi khusus)"],
+      u:["CV bisa untuk agen rekrutmen lokal sangat kecil","Izin Kemenaker wajib bahkan untuk outsourcing kecil","TD PSE wajib jika ada platform digital"],
+      n:["PT wajib untuk outsourcing formal","Izin P3MI (TKI ke LN) dari BP2MI — sangat kompleks","PKP untuk klien korporat","ISO 9001 untuk vendor HR BUMN/multinasional"]
+    },
+    kasus:[
+      {title:"Platform Matching Tenaga Kerja Harian (HORECA) Mau Legalisasi",
+       story:"Pak Andi punya platform matching TK harian untuk hotel, restoran, katering. Sudah 2 tahun, omset Rp40jt/bulan. Klien hotel bintang 4 minta PT dan PKP.",
+       steps:["PT Umum Paket Lengkap (Rp6,5jt)","NIB KBLI 78100 + KBLI digital","PKP (Rp2,2jt)","TD PSE (Rp750rb) — platform digital wajib","Merek platform (Rp3,5jt)","Izin Perusahaan Outsourcing Kemenaker — koordinasi terpisah"],
+       note:"<strong>⚠️ Tanyakan:</strong> Apakah ada rencana salurkan TKI ke luar negeri? Jika ya, izin P3MI dari BP2MI prosesnya sangat berbeda dan kompleks."}
+    ]
+  }
+];
+
+// ======== LEGALITAS DASAR DATA ========
+var legalitasDasar = {
+  id: 0, icon: "🏛️", name: "Legalitas Dasar", cat: "Fondasi Semua Usaha",
+  desc: "Alur perizinan universal yang wajib dipenuhi SEMUA badan usaha, apapun sektornya, sebelum lanjut ke izin sektoral.",
+  layers: [
+    {type:"fondasi", label:"Langkah 1 — Dirikan Badan Usaha (Akta + SK Kemenkumham)", items:[
+      {name:"PT Perorangan (PTP)", desc:"1 pendiri, UMK, badan hukum. Akta notaris tidak wajib — pernyataan pendirian cukup didaftarkan via AHU Online. Modal tidak dibatasi minimum.", time:"Paling awal — sebelum semua izin lain"},
+      {name:"PT Umum / PT Reguler", desc:"Min. 2 pendiri, badan hukum penuh. Akta Pendirian dibuat di hadapan notaris, lalu disahkan menjadi SK Kemenkumham via AHU Online. Bisa tender, investor, kredit bank.", time:"Paling awal — pilihan untuk non-UMK atau yang butuh kredibilitas penuh"},
+      {name:"CV (Commanditaire Vennootschap)", desc:"Min. 2 pendiri, bukan badan hukum. Akta Pendirian via notaris, didaftarkan via AHU Online, lebih hemat dari PT. Cocok untuk usaha menengah lokal.", time:"Paling awal — alternatif PT yang lebih hemat"},
+      {name:"Yayasan / Perkumpulan / Koperasi", desc:"Untuk non-profit (Yayasan, Perkumpulan) atau usaha kolektif (Koperasi). Akta notaris + SK Pengesahan Kemenkumham wajib. Persyaratan berbeda tiap jenis.", time:"Paling awal — khusus untuk kegiatan sosial atau kolektif"}
+    ]},
+    {type:"wajib", label:"Langkah 2 — Beneficial Owner (AHU)", items:[
+      {name:"Pelaporan Beneficial Owner (BO)", desc:"Wajib untuk semua PT dan CV — Perpres 13/2018. Melaporkan siapa yang sesungguhnya mengendalikan dan memiliki manfaat dari perusahaan. Dilaporkan via AHU Online, biasanya bersamaan dengan proses pendirian oleh notaris.", time:"Segera setelah Akta + SK Kemenkumham terbit — sebelum lanjut ke Coretax/OSS"},
+      {name:"Update BO jika ada perubahan", desc:"Setiap perubahan kepemilikan atau kendali wajib diperbarui. Termasuk jika ada investor baru masuk, pemindahan saham, atau perubahan pengurus yang signifikan.", time:"Setiap kali ada perubahan kepemilikan atau kendali"}
+    ]},
+    {type:"wajib", label:"Langkah 3 — NPWP Badan + Coretax", items:[
+      {name:"NPWP Badan", desc:"Nomor Pokok Wajib Pajak untuk badan usaha. Wajib semua badan usaha. Digunakan untuk semua transaksi perpajakan, pembukaan rekening bisnis, dan keperluan perizinan lainnya termasuk syarat untuk daftar NIB.", time:"Setelah Akta + SK Kemenkumham + BO selesai — sebelum daftar NIB"},
+      {name:"Coretax (Core Tax Administration System)", desc:"Sistem pajak baru DJP yang menggantikan DJP Online per 2025. Wajib untuk: lapor SPT, bayar pajak, buat faktur pajak (jika PKP), dan verifikasi data pajak.", time:"Bersamaan atau segera setelah NPWP Badan"},
+      {name:"PKP (Pengusaha Kena Pajak)", desc:"Wajib didaftarkan jika omset melebihi Rp4,8 miliar/tahun. Opsional untuk yang belum mencapai threshold tapi ingin bertransaksi B2B dengan faktur PPN. Didaftarkan via Coretax.", time:"Saat omset melampaui Rp4,8M/tahun atau saat butuh transaksi B2B dengan PPN"}
+    ]},
+    {type:"wajib", label:"Langkah 4 — NIB via OSS-RBA", items:[
+      {name:"NIB (Nomor Induk Berusaha)", desc:"Identitas tunggal pelaku usaha. Wajib SEMUA usaha termasuk usaha perorangan. Menggantikan SIUP, TDP, API. Daftarkan di oss.go.id menggunakan NPWP Badan yang sudah aktif.", time:"Setelah NPWP Badan terbit"},
+      {name:"Tingkat Risiko OSS-RBA", desc:"Rendah → NIB langsung aktif | Menengah Rendah → NIB + pernyataan mandiri | Menengah Tinggi → NIB + Sertifikat Standar | Tinggi → NIB + Izin dari instansi terkait", time:"Ditentukan otomatis berdasarkan KBLI bidang usaha"},
+      {name:"KBLI (Klasifikasi Baku Lapangan Usaha)", desc:"Kode 5 digit yang menentukan jenis usaha. Wajib pilih KBLI yang tepat karena menentukan: persyaratan izin, tingkat risiko OSS, dan jenis laporan yang wajib dibuat. Update KBLI 2025 efektif Juni 2026.", time:"Saat mendaftarkan NIB — pilih dengan cermat"}
+    ]},
+    {type:"wajib", label:"Langkah 5 — LKPM (Laporan Kegiatan Penanaman Modal)", items:[
+      {name:"LKPM Kecil", desc:"Untuk usaha mikro dan kecil (UMK). Dilaporkan setiap semester (2x setahun: periode Jan-Jun dan Jul-Des). Via BKPM Online / OSS.", time:"Tiap semester — H+30 setelah akhir periode"},
+      {name:"LKPM Besar", desc:"Untuk usaha menengah dan besar (non-UMK). Dilaporkan setiap triwulan (4x setahun). Via BKPM Online / OSS. Wajib meski belum ada realisasi investasi.", time:"Tiap triwulan — H+30 setelah akhir periode"}
+    ]},
+    {type:"wajib", label:"Langkah 6 — SPT Tahunan Badan", items:[
+      {name:"SPT Tahunan PPh Badan", desc:"Wajib dilaporkan setiap tahun meski hasilnya nihil atau rugi. Deadline: 30 April tahun berikutnya. Via Coretax / DJP Online. Sanksi denda Rp1 juta jika terlambat lapor.", time:"Setiap tahun, paling lambat 30 April"},
+      {name:"SPT Masa PPN (jika PKP)", desc:"Jika sudah menjadi PKP (omset >Rp4,8M atau mendaftar sukarela), wajib lapor SPT Masa PPN setiap bulan. Deadline: akhir bulan berikutnya. Via Coretax.", time:"Setiap bulan jika sudah PKP"}
+    ]},
+    {type:"izin", label:"Langkah 7 — Izin Sektoral Sesuai Bidang Usaha", items:[
+      {name:"PIRT (Produk Industri Rumah Tangga)", desc:"Untuk produk makanan/minuman skala IRT. Dari Dinas Kesehatan setempat. Berlaku 5 tahun.", time:"Sebelum jual produk kemasan — wajib untuk produk pangan IRT"},
+      {name:"Merek Dagang (HKI)", desc:"Perlindungan identitas brand dari peniruan. Via DJKI Kemenkumham. Berlaku 10 tahun, dapat diperpanjang. Kelas berbeda untuk jenis produk/jasa berbeda.", time:"Saat brand sudah stabil — semakin cepat semakin baik"},
+      {name:"Halal (Self Declare / Reguler)", desc:"Self Declare untuk UMK produk eligible. Halal Reguler via LPH untuk produk daging, katering, industri. Via BPJPH.", time:"Sebelum klaim 'Halal' pada produk atau kemasan"},
+      {name:"BPOM (Izin Edar Produk)", desc:"Wajib untuk produk pangan industri, kosmetik, dan suplemen yang diedarkan ke masyarakat. Mensyaratkan Merek terdaftar sebelumnya. Via BPOM Online.", time:"Setelah Merek terdaftar — sebelum produk diedarkan"},
+      {name:"TD PSE (Tanda Daftar PSE)", desc:"Wajib untuk semua platform digital, aplikasi, dan website yang aktif. Permenkominfo 10/2021. Via SIPENSI Kominfo. Tidak ada pengecualian untuk UMK.", time:"Segera setelah platform/aplikasi live — sebelum beroperasi"},
+      {name:"SBU (Sertifikat Badan Usaha)", desc:"Wajib untuk mengikuti tender pemerintah di bidang konstruksi. Via LPJK. Proses 30-60 HK, memerlukan tenaga ahli bersertifikat SKK.", time:"Min. 3 bulan sebelum target tender"},
+      {name:"ISO (Sertifikasi Standar)", desc:"Tidak wajib secara hukum tapi sering disyaratkan klien korporat dan tender besar. ISO 9001 (mutu), 22000 (pangan), 27001 (IT security), 14001 (lingkungan).", time:"Saat target klien korporat atau tender besar"},
+      {name:"PKP (Pengusaha Kena Pajak)", desc:"Wajib jika omset >Rp4,8M/tahun. Memungkinkan penerbitan faktur pajak PPN untuk transaksi B2B. Didaftarkan via Coretax DJP.", time:"Saat omset melampaui threshold atau saat butuh transaksi B2B dengan PPN"}
+    ]}
+  ],
+  umk: {
+    triggers: [
+      "Baru berdiri → selesaikan 6 langkah dasar dulu sebelum izin sektoral",
+      "Omset naik ke >Rp4,8M → daftar PKP + lapor SPT Masa PPN",
+      "Mau klaim Halal → Self Declare (UMK) atau Reguler (non-UMK/daging)",
+      "Punya platform digital → TD PSE wajib, tidak ada pengecualian",
+      "Mau tender pemerintah → SBU + ISO + Beneficial Owner",
+      "Brand sudah stabil → daftarkan Merek segera sebelum ditiru"
+    ],
+    u: [
+      "PTP (tanpa notaris) = badan usaha paling cepat dan murah untuk UMK",
+      "NIB langsung aktif untuk risiko rendah",
+      "LKPM Kecil: cukup 2x setahun",
+      "SPT Tahunan wajib lapor meski nihil",
+      "Halal Self Declare eligible untuk banyak produk UMK",
+      "PKP opsional sampai omset melampaui Rp4,8M/tahun"
+    ],
+    n: [
+      "PT Umum via notaris = kredibilitas tertinggi untuk B2B, tender, investor",
+      "LKPM Besar: wajib 4x setahun, tidak bisa terlewat",
+      "PKP wajib jika omset >Rp4,8M — dengan SPT Masa PPN bulanan",
+      "Beneficial Owner wajib untuk semua PT dan CV",
+      "SBU wajib untuk tender konstruksi pemerintah",
+      "ISO hampir selalu disyaratkan klien korporat dan BUMN"
+    ]
+  },
+  kasus: [
+    {
+      title: "Usaha Baru — Urutan Langkah yang Benar",
+      story: "Banyak klien yang bingung urutan izin yang benar. Berikut urutan standar untuk usaha baru apapun sektornya — WAJIB diikuti sebelum mengurus izin sektoral.",
+      steps: [
+        "1️⃣ Pilih jenis badan usaha + dirikan via notaris jika perlu (PTP/CV/PT/Yayasan/Koperasi) — dapatkan Akta + SK Kemenkumham (kecuali PTP, tanpa akta)",
+        "2️⃣ Lapor Beneficial Owner — via AHU Online (untuk PT dan CV)",
+        "3️⃣ Daftar NPWP Badan + buat akun Coretax — via kantor pajak atau online",
+        "4️⃣ Daftar NIB via oss.go.id — pilih KBLI yang tepat",
+        "5️⃣ Siapkan LKPM pertama di akhir periode — via OSS/BKPM",
+        "6️⃣ Lapor SPT Tahunan Badan setiap 30 April — meski nihil, tetap wajib lapor",
+        "7️⃣ Urus izin sektoral sesuai bidang usaha (PIRT, Merek, Halal, BPOM, TD PSE, SBU, dll)"
+      ],
+      note: "<strong>🔑 Prinsip utama:</strong> Langkah 1-6 adalah FONDASI yang harus selesai dulu, dengan urutan Badan Usaha → AHU (BO) → Coretax (NPWP) → OSS (NIB) → LKPM → SPT. Izin sektoral (Langkah 7) tidak bisa diurus jika fondasi belum lengkap. CS: jangan langsung jual izin sektoral tanpa cek apakah NIB dan badan usaha sudah ada."
+    },
+    {
+      title: "Urutan Wajib untuk Produk yang Mau Diedarkan ke Publik",
+      story: "Banyak klien yang langsung mau urus BPOM atau Halal tapi belum punya Merek. Berikut urutan yang benar untuk produk yang mau diedarkan.",
+      steps: [
+        "1️⃣ Pastikan badan usaha sudah ada (PTP/CV/PT) + Akta/SK + BO (AHU) + NPWP/Coretax + NIB (OSS)",
+        "2️⃣ Daftarkan MEREK terlebih dahulu — BPOM mensyaratkan merek terdaftar",
+        "3️⃣ Urus Halal (Self Declare atau Reguler) sesuai kategori produk",
+        "4️⃣ Urus BPOM (PIRT untuk IRT, Izin Edar MD/NA/ML untuk industri)",
+        "5️⃣ Baru bisa edarkan produk secara resmi"
+      ],
+      note: "<strong>⚠️ Urutan KRITIS:</strong> Badan Usaha (AHU→Coretax→OSS) → Merek → Halal → BPOM. Melompati urutan ini akan menyebabkan penolakan di tahap berikutnya dan membuang waktu dan biaya."
+    }
+  ]
+};
+
+var innerNodes = [
+  {icon:"🏛️", label:"Badan Usaha", color:"#F15B22", angle:0},
+  {icon:"👥", label:"Benef. Owner", color:"#1565C0", angle:60},
+  {icon:"🧾", label:"NPWP+Coretax", color:"#2E7D32", angle:120},
+  {icon:"📋", label:"NIB (OSS)", color:"#F29520", angle:180},
+  {icon:"📊", label:"LKPM", color:"#7B5EA7", angle:240},
+  {icon:"📝", label:"SPT Tahunan", color:"#546E7A", angle:300},
+];
+
+// ======== DRAW SVG MINDMAP ========
+var svg = document.getElementById('svgmap');
+var NS  = 'http://www.w3.org/2000/svg';
+var cx=350, cy=310, R_outer=228, R_inner=118;
+
+// ── Zoom / Pan ────────────────────────────────────────────────────────────────
+var panX=0, panY=0, scale=1, minScale=0.3, maxScale=4;
+var isPanning=false, startX=0, startY=0, startPanX=0, startPanY=0;
+var didDrag=false;
+var zoomG=null;
+
+function applyTransform() {
+  if(!zoomG) return;
+  zoomG.setAttribute('transform','translate('+panX+','+panY+') scale('+scale+')');
+  document.getElementById('zoom-level').textContent = Math.round(scale*100)+'%';
+}
+
+function zoomBy(factor, px, py) {
+  var panel = document.getElementById('map-panel');
+  px = (px!==undefined) ? px : panel.offsetWidth/2;
+  py = (py!==undefined) ? py : panel.offsetHeight/2;
+  var ns = Math.min(maxScale, Math.max(minScale, scale*factor));
+  var sf = ns/scale;
+  panX = px + sf*(panX-px);
+  panY = py + sf*(panY-py);
+  scale = ns;
+  applyTransform();
+}
+
+function zoomReset() {
+  var panel = document.getElementById('map-panel');
+  scale=1;
+  panX = panel.offsetWidth/2 - cx;
+  panY = panel.offsetHeight/2 - cy;
+  applyTransform();
+}
+
+function el(tag, attrs) {
+  var e = document.createElementNS(NS, tag);
+  for(var k in attrs) e.setAttribute(k, attrs[k]);
+  return e;
+}
+
+function initMap() {
+  var panel = document.getElementById('map-panel');
+
+  // Set SVG to fill panel
+  svg.setAttribute('width','100%');
+  svg.setAttribute('height','100%');
+
+  // Background (static, outside zoomG)
+  svg.appendChild(el('rect',{width:'100%',height:'100%',fill:'#141E2B'}));
+
+  // Zoomable group
+  zoomG = document.createElementNS(NS,'g');
+  svg.appendChild(zoomG);
+
+  // Initial centering
+  panX = panel.offsetWidth/2 - cx;
+  panY = panel.offsetHeight/2 - cy;
+
+  // Grid
+  for(var gi=0;gi<12;gi++){
+    zoomG.appendChild(el('line',{x1:gi*80-200,y1:-200,x2:gi*80-200,y2:900,stroke:'rgba(255,255,255,.035)','stroke-width':'1'}));
+    zoomG.appendChild(el('line',{x1:-200,y1:gi*80-200,x2:900,y2:gi*80-200,stroke:'rgba(255,255,255,.035)','stroke-width':'1'}));
+  }
+
+  // ── Outer connector lines (sectors) ─────────────────────────────────────────
+  sectors.forEach(function(s, i) {
+    var angle = (i/sectors.length)*2*Math.PI - Math.PI/2;
+    var nx = cx + R_outer*Math.cos(angle);
+    var ny = cy + R_outer*Math.sin(angle);
+    zoomG.appendChild(el('line',{x1:cx,y1:cy,x2:nx,y2:ny,
+      stroke:s.color,'stroke-width':'1.5','stroke-opacity':'0.25','stroke-dasharray':'5 4'}));
+  });
+
+  // ── Inner connector lines (legalitas dasar) ──────────────────────────────────
+  innerNodes.forEach(function(node) {
+    var angle = node.angle*Math.PI/180 - Math.PI/2;
+    var nx = cx + R_inner*Math.cos(angle);
+    var ny = cy + R_inner*Math.sin(angle);
+    zoomG.appendChild(el('line',{x1:cx,y1:cy,x2:nx,y2:ny,
+      stroke:node.color,'stroke-width':'1','stroke-opacity':'0.55','stroke-dasharray':'3 3'}));
+  });
+
+  // ── Sector nodes (outer ring) ────────────────────────────────────────────────
+  sectors.forEach(function(s, i) {
+    var angle = (i/sectors.length)*2*Math.PI - Math.PI/2;
+    var nx = cx + R_outer*Math.cos(angle);
+    var ny = cy + R_outer*Math.sin(angle);
+
+    var g = el('g',{transform:'translate('+nx+','+ny+')'});
+    g.style.cursor = 'pointer';
+
+    var circ = el('circle',{r:'32',fill:'#1E2A3A',stroke:s.color,'stroke-width':'2.5'});
+    g.appendChild(circ);
+
+    var ico = el('text',{x:'0',y:'-4','text-anchor':'middle','font-size':'15','dominant-baseline':'middle'});
+    ico.style.userSelect='none'; ico.textContent=s.icon; g.appendChild(ico);
+
+    var nm = s.name;
+    if(nm.length > 9) {
+      var parts = nm.split('/');
+      if(parts.length > 1) {
+        var nt1=el('text',{x:'0',y:'11','text-anchor':'middle',fill:'#FFF','font-size':'6.5','font-weight':'700','font-family':'Arial'});
+        nt1.style.userSelect='none'; nt1.textContent=parts[0].trim(); g.appendChild(nt1);
+        var nt2=el('text',{x:'0',y:'20','text-anchor':'middle',fill:'rgba(255,255,255,.7)','font-size':'5.5','font-family':'Arial'});
+        nt2.style.userSelect='none'; nt2.textContent=parts[1].trim(); g.appendChild(nt2);
+      } else {
+        var nt=el('text',{x:'0',y:'14','text-anchor':'middle',fill:'#FFF','font-size':'6.5','font-weight':'700','font-family':'Arial'});
+        nt.style.userSelect='none'; nt.textContent=nm.substring(0,10)+'…'; g.appendChild(nt);
+      }
+    } else {
+      var nt=el('text',{x:'0',y:'14','text-anchor':'middle',fill:'#FFF','font-size':'7','font-weight':'700','font-family':'Arial'});
+      nt.style.userSelect='none'; nt.textContent=nm; g.appendChild(nt);
+    }
+
+    g.addEventListener('mouseenter',function(){ if(!isPanning){circ.setAttribute('r','36');circ.setAttribute('fill','#263545');circ.setAttribute('stroke-width','4');} });
+    g.addEventListener('mouseleave',function(){ if(circ.getAttribute('data-selected')!=='true'){circ.setAttribute('r','32');circ.setAttribute('fill','#1E2A3A');circ.setAttribute('stroke-width','2.5');} });
+
+    (function(sector, circle){
+      g.addEventListener('click',function(){
+        if(didDrag) return;
+        document.querySelectorAll('#svgmap circle[data-selected]').forEach(function(c){
+          c.removeAttribute('data-selected');c.setAttribute('r','32');c.setAttribute('fill','#1E2A3A');c.setAttribute('stroke-width','2.5');
+        });
+        circle.setAttribute('data-selected','true');circle.setAttribute('r','36');circle.setAttribute('fill','#263545');circle.setAttribute('stroke-width','4');
+        showSectorRaw(sector);
+      });
+    })(s, circ);
+
+    zoomG.appendChild(g);
+  });
+
+  // ── Inner ring nodes (Legalitas Dasar steps) ─────────────────────────────────
+  innerNodes.forEach(function(node, i) {
+    var angle = node.angle*Math.PI/180 - Math.PI/2;
+    var nx = cx + R_inner*Math.cos(angle);
+    var ny = cy + R_inner*Math.sin(angle);
+
+    var ig = el('g',{transform:'translate('+nx+','+ny+')'});
+    ig.style.cursor = 'pointer';
+
+    var icirc = el('circle',{r:'23',fill:'#111D2B',stroke:node.color,'stroke-width':'2.2'});
+    ig.appendChild(icirc);
+
+    var iico = el('text',{x:'0',y:'-2','text-anchor':'middle','font-size':'11','dominant-baseline':'middle'});
+    iico.style.userSelect='none'; iico.textContent=node.icon; ig.appendChild(iico);
+
+    var itx = el('text',{x:'0',y:'13','text-anchor':'middle',fill:'rgba(255,255,255,.75)','font-size':'4.8','font-family':'Arial','font-weight':'700'});
+    itx.style.userSelect='none'; itx.textContent=node.label; ig.appendChild(itx);
+
+    // Step number badge
+    var badge=el('circle',{cx:'16',cy:'-16',r:'7.5',fill:node.color});
+    ig.appendChild(badge);
+    var bnum=el('text',{x:'16',y:'-12','text-anchor':'middle',fill:'white','font-size':'7.5','font-weight':'700','font-family':'Arial'});
+    bnum.textContent=String(i+1); ig.appendChild(bnum);
+
+    ig.addEventListener('mouseenter',function(){ if(!isPanning){icirc.setAttribute('r','27');icirc.setAttribute('fill','#1E3050');} });
+    ig.addEventListener('mouseleave',function(){ icirc.setAttribute('r','23');icirc.setAttribute('fill','#111D2B'); });
+    (function(idx){
+      ig.addEventListener('click',function(e){
+        e.stopPropagation();
+        if(didDrag) return;
+        showLegalitasDasar(idx);
+      });
+    })(i);
+
+    zoomG.appendChild(ig);
+  });
+
+  // ── Center node ──────────────────────────────────────────────────────────────
+  var cg = el('g',{transform:'translate('+cx+','+cy+')'});
+  cg.style.cursor = 'pointer';
+  cg.appendChild(el('circle',{r:'68',fill:'#1E2A3A',stroke:'#F15B22','stroke-width':'3.5'}));
+  cg.appendChild(el('circle',{r:'60',fill:'none',stroke:'#F29520','stroke-width':'1','stroke-dasharray':'3 5'}));
+  var ct1=el('text',{x:'0',y:'-26','text-anchor':'middle',fill:'#F15B22','font-size':'9.5','font-weight':'700','font-family':'Arial','letter-spacing':'1.2'});
+  ct1.textContent='PETA LEGALITAS'; cg.appendChild(ct1);
+  var ct2=el('text',{x:'0',y:'-12','text-anchor':'middle',fill:'#FFF','font-size':'8.5','font-weight':'700','font-family':'Arial'});
+  ct2.textContent='& IZIN USAHA'; cg.appendChild(ct2);
+  var ct3=el('text',{x:'0',y:'3','text-anchor':'middle',fill:'#FFF','font-size':'8.5','font-weight':'700','font-family':'Arial'});
+  ct3.textContent='INDONESIA'; cg.appendChild(ct3);
+  var ct4=el('text',{x:'0',y:'18','text-anchor':'middle',fill:'#F29520','font-size':'7.5','font-family':'Arial'});
+  ct4.textContent='MP Group · 2026'; cg.appendChild(ct4);
+  var ct5=el('text',{x:'0',y:'31','text-anchor':'middle',fill:'rgba(255,255,255,.35)','font-size':'6.5','font-family':'Arial'});
+  ct5.textContent='Klik = Flow Perizinan Dasar'; cg.appendChild(ct5);
+
+  cg.addEventListener('mouseenter',function(){ if(!isPanning){cg.querySelector('circle').setAttribute('stroke-width','5');} });
+  cg.addEventListener('mouseleave',function(){ cg.querySelector('circle').setAttribute('stroke-width','3.5'); });
+  cg.addEventListener('click',function(e){
+    e.stopPropagation();
+    if(didDrag) return;
+    showSectorRaw(legalitasDasar);
+  });
+  zoomG.appendChild(cg);
+
+  applyTransform();
+
+  // ── Pan & Zoom events ────────────────────────────────────────────────────────
+  var mapPanel = document.getElementById('map-panel');
+
+  mapPanel.addEventListener('mousedown',function(e){
+    if(e.target.closest && e.target.closest('.zc-btn')) return;
+    isPanning=true; didDrag=false;
+    startX=e.clientX; startY=e.clientY;
+    startPanX=panX; startPanY=panY;
+    mapPanel.classList.add('dragging');
+    e.preventDefault();
+  });
+
+  window.addEventListener('mousemove',function(e){
+    if(!isPanning) return;
+    var dx=e.clientX-startX, dy=e.clientY-startY;
+    if(Math.abs(dx)>3||Math.abs(dy)>3) didDrag=true;
+    panX=startPanX+dx; panY=startPanY+dy;
+    applyTransform();
+  });
+
+  window.addEventListener('mouseup',function(){
+    if(isPanning){ isPanning=false; mapPanel.classList.remove('dragging'); }
+    setTimeout(function(){ didDrag=false; },50);
+  });
+
+  mapPanel.addEventListener('touchstart',function(e){
+    if(e.touches.length===1){
+      isPanning=true; didDrag=false;
+      startX=e.touches[0].clientX; startY=e.touches[0].clientY;
+      startPanX=panX; startPanY=panY;
+    }
+  },{passive:true});
+
+  mapPanel.addEventListener('touchmove',function(e){
+    if(!isPanning||e.touches.length!==1) return;
+    var dx=e.touches[0].clientX-startX, dy=e.touches[0].clientY-startY;
+    if(Math.abs(dx)>3||Math.abs(dy)>3) didDrag=true;
+    panX=startPanX+dx; panY=startPanY+dy;
+    applyTransform();
+    e.preventDefault();
+  },{passive:false});
+
+  mapPanel.addEventListener('touchend',function(){ isPanning=false; setTimeout(function(){didDrag=false;},50); });
+
+  mapPanel.addEventListener('wheel',function(e){
+    e.preventDefault();
+    var rect=mapPanel.getBoundingClientRect();
+    zoomBy(e.deltaY<0?1.12:0.88, e.clientX-rect.left, e.clientY-rect.top);
+  },{passive:false});
+}
+
+// Run after DOM ready
+if(document.readyState==='loading'){
+  document.addEventListener('DOMContentLoaded', initMap);
+} else {
+  initMap();
+}
+
+// ======== DETAIL PANEL ========
+function showLegalitasDasar(stepIndex) {
+  // Keep natural order (Langkah 1-8 always top to bottom); just update title and mark selected layer
+  var sd = JSON.parse(JSON.stringify(legalitasDasar));
+  if(stepIndex !== undefined && stepIndex >= 0) {
+    sd.name = "Legalitas Dasar — " + innerNodes[stepIndex].label;
+    sd.icon = innerNodes[stepIndex].icon;
+    sd._highlightLayer = stepIndex;
+  }
+  showSectorRaw(sd);
+}
+
+function showSector(s) { showSectorRaw(s); }
+
+function showSectorRaw(s) {
+  document.getElementById('empty-state').style.display = 'none';
+  var dc = document.getElementById('detail-content');
+  dc.classList.add('show');
+
+  document.getElementById('sec-icon').textContent = s.icon;
+  document.getElementById('sec-name').textContent = s.name;
+  document.getElementById('sec-cat').textContent = s.cat;
+  document.getElementById('sec-desc').textContent = s.desc;
+
+  // Legalitas
+  var lHtml = '';
+  s.layers.forEach(function(layer, li){
+    var isHi = (s._highlightLayer !== undefined && s._highlightLayer === li);
+    lHtml += '<div class="lsec'+(isHi?' lsec-hi':'')+'" id="lsec-'+li+'"><span class="llabel ll-'+layer.type+'">'+layer.label+'</span>';
+    layer.items.forEach(function(item){
+      lHtml += '<div class="litem"><div class="li-name">'+item.name+'</div>';
+      lHtml += '<div class="li-desc">'+item.desc+'</div>';
+      lHtml += '<div class="li-time">⏱ '+item.time+'</div></div>';
+    });
+    lHtml += '</div>';
+  });
+  document.getElementById('tc-leg').innerHTML = lHtml;
+  if(s._highlightLayer !== undefined){
+    setTimeout(function(){
+      var elHi = document.getElementById('lsec-'+s._highlightLayer);
+      if(elHi) elHi.scrollIntoView({behavior:'smooth', block:'start'});
+    }, 60);
+  }
+
+  // UMK
+  var uHtml = '<div class="trigger-box"><h4>⚡ Kapan Diurus (Trigger Kejadian)</h4><ul>';
+  s.umk.triggers.forEach(function(t){ uHtml += '<li>'+t+'</li>'; });
+  uHtml += '</ul></div><div class="umk-grid">';
+  uHtml += '<div class="uc umk"><div class="uc-lbl">🟢 UMK (Mikro & Kecil)</div><ul>';
+  s.umk.u.forEach(function(i){ uHtml += '<li>'+i+'</li>'; });
+  uHtml += '</ul></div>';
+  uHtml += '<div class="uc non"><div class="uc-lbl">🔵 Non-UMK (Menengah & Besar)</div><ul>';
+  s.umk.n.forEach(function(i){ uHtml += '<li>'+i+'</li>'; });
+  uHtml += '</ul></div></div>';
+  document.getElementById('tc-umk').innerHTML = uHtml;
+
+  // Kasus
+  var kHtml = '';
+  s.kasus.forEach(function(k, ki){
+    kHtml += '<div class="kcard"><div class="khead" onclick="toggleKasus(this)"><span>📋 '+k.title+'</span><span>▼</span></div>';
+    kHtml += '<div class="kbody'+(ki===0?' open':'')+'"><div class="kstory">'+k.story+'</div>';
+    kHtml += '<ol class="ksteps">';
+    k.steps.forEach(function(step, si){
+      kHtml += '<li><span class="snum">'+(si+1)+'</span><span>'+step+'</span></li>';
+    });
+    kHtml += '</ol>';
+    if(k.note) kHtml += '<div class="knote">'+k.note+'</div>';
+    kHtml += '</div></div>';
+  });
+  document.getElementById('tc-kas').innerHTML = kHtml;
+
+  showTab('leg');
+}
+
+function showTab(id) {
+  document.querySelectorAll('.tab').forEach(function(t){ t.classList.remove('active'); });
+  document.querySelectorAll('.tc').forEach(function(t){ t.classList.remove('active'); });
+  var tabs = document.querySelectorAll('.tab');
+  var order = ['leg','umk','kas'];
+  var idx = order.indexOf(id);
+  if(idx >= 0 && tabs[idx]) tabs[idx].classList.add('active');
+  var tc = document.getElementById('tc-'+id);
+  if(tc) tc.classList.add('active');
+}
+
+function toggleKasus(header) {
+  var body = header.nextElementSibling;
+  var isOpen = body.classList.contains('open');
+  body.classList.toggle('open', !isOpen);
+  header.querySelector('span:last-child').textContent = isOpen ? '▼' : '▲';
+}
+</script>
+</body>
+</html>
